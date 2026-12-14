@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Portefeuille">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f4f6">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACgUlEQVR4nO3dwW3bMBiAUSXIvRcPkENuGaaDFJnByAxBBuk+XSIbZIF+hQvRlCW/dzdJ4P8gWxf64fT8usDfPG59AG6XOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImD9LT1AY7pz/uPNR9/OX+NOskanhzjrSxjyApDiGOwUXO9hT7EMdLYiW7ehziGucYst+1DHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBEgdJHCRxkMRBuot7SH99/F7z8c+3n6NOsi/Hf3KsLGPICjt18DhGzfU++zhyHGMneod9HDaOa8zy3vo4bBysJw6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA7SBtc+uYRpL2Y/OVzCtCNT43AJ077Mi8MlTLszKQ6XMO2RtxWSOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEjiIImDJA6SOEiT4rjG/2D8e835O76cv4bveI01LzfvyTF2WpesNn/HsbPctoxl8tfKqGldvs78HUdNdPMylvm/OdZP639XmL/j+rneQhnLsjycnl+3PgM3ytsKSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQRIHSRwkcZDEQfoGr1hTK4VAzrYAAAAASUVORK5CYII=">
+<title>Portefeuille</title>
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#dfe4e9;--up:#17703f;--down:#b3261e;--acc:#2a5d84;
+--c1:#e08a1e;--c2:#2a5d84;--c3:#7b5ea7;--c4:#2f9e8f;--c5:#b8c2cc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10171d;--card:#18222b;--ink:#e8eef3;--mute:#93a3b1;--line:#27343f;--up:#4cc38a;--down:#ff7b72;--acc:#7fb3dc;
+--c1:#f0a13a;--c2:#7fb3dc;--c3:#a98fd6;--c4:#58c4b4;--c5:#5a6a78;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
+min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.ib{width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-size:1.2rem}
+.tools{display:flex;gap:8px}
+.total{margin:18px 0 2px;font-size:clamp(2.3rem,12vw,3.3rem);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.sub{color:var(--mute);font-size:.9rem}
+.chg{font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:16px 0 8px;background:var(--line)}
+.bar i{display:block;min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:var(--mute);margin-bottom:14px}
+.legend b{color:var(--ink);font-weight:600}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 16px;min-height:56px;cursor:pointer;align-items:center}
+.row:first-child{border-top:0}
+.row .n{font-weight:600}.row .v{text-align:right;font-weight:600}
+.row .s{color:var(--mute);font-size:.82rem;font-weight:400}
+.row .r{text-align:right;font-size:.82rem}
+.empty{padding:20px 16px;text-align:center;color:var(--mute)}
+.empty button{margin-top:10px}
+.stamp{margin-top:auto;padding-top:12px;color:var(--mute);font-size:.78rem;text-align:center}
+.stamp.err{color:var(--down)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(92vw,440px);max-height:88dvh;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 12px;font-size:1.1rem}
+label{display:block;margin:12px 0 4px;font-size:.85rem;color:var(--mute)}
+input,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{font:.8rem/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;padding:0 14px}
+.btn.ok{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.del{color:var(--down)}
+.dact{display:flex;gap:10px;margin-top:16px}.dact .btn{flex:1}
+.plist{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.plist button{display:flex;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:10px 12px;min-height:44px;cursor:pointer;text-align:left}
+.plist button:first-child{border-top:0}
+.foot{color:var(--mute);font-size:.78rem;line-height:1.5}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="seg" role="group" aria-label="Devise">
+    <button id="eur" aria-pressed="true">EUR</button><button id="usd" aria-pressed="false">USD</button>
+  </div>
+  <div class="tools">
+    <button class="ib" id="refresh" aria-label="Actualiser les prix">↻</button>
+    <button class="ib" id="settings" aria-label="Réglages">⚙</button>
+  </div>
+</div>
+
+<div class="total" id="total">–</div>
+<div class="sub"><span class="chg" id="chg"></span> sur 24 h</div>
+<div class="sub" id="pnl"></div>
+
+<div class="bar" id="bar" aria-hidden="true"></div>
+<div class="legend" id="legend"></div>
+<div class="list" id="list"></div>
+<div class="stamp" id="stamp"></div>
+
+<dialog id="sdlg">
+  <h2>Réglages</h2>
+  <div class="plist" id="plist"></div>
+  <div class="dact"><button class="btn" id="add">Ajouter une position</button></div>
+  <label for="json">Sauvegarde : copie ce texte pour le conserver, ou colle-en un autre pour importer</label>
+  <textarea id="json" rows="5" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea>
+  <div class="dact"><button class="btn" id="cp">Copier</button><button class="btn ok" id="imp">Importer</button></div>
+  <p class="foot">Les positions sont enregistrées uniquement dans ce navigateur. Prix : CoinGecko. Prix de revient en prix moyen pondéré (USD) ; la plus-value est convertie au taux du jour.</p>
+  <div class="dact"><button class="btn" id="sclose">Fermer</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <h2 id="dtitle"></h2>
+  <div id="idfields">
+    <label for="fid">Identifiant CoinGecko (ex. ethereum)</label><input id="fid" autocapitalize="none" autocorrect="off">
+    <label for="fsym">Symbole</label><input id="fsym" autocapitalize="characters">
+  </div>
+  <label for="facct">Compte ou portefeuille</label><input id="facct">
+  <label for="fqty">Quantité</label><input id="fqty" inputmode="decimal">
+  <label for="fcost">Prix de revient total en USD (vide si inconnu)</label><input id="fcost" inputmode="decimal">
+  <div class="dact">
+    <button class="btn del" id="ddel">Supprimer</button>
+    <button class="btn" id="dcancel">Annuler</button>
+    <button class="btn ok" id="dok">Enregistrer</button>
+  </div>
+</dialog>
+
+<script>
+const KEY='portefeuille-v3';
+let S={pos:[],cur:'eur'},P={},T=0,editing=-1,err='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&Array.isArray(r.pos))S=r;
+    const c=JSON.parse(localStorage.getItem(KEY+'-p')||'null');if(c){P=c.p||{};T=c.t||0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const nf=(o)=>new Intl.NumberFormat('fr-FR',o);
+const fmt=(v,c)=>nf({style:'currency',currency:c.toUpperCase(),maximumFractionDigits:Math.abs(v)<1?4:2}).format(v);
+const fmtQ=q=>nf({maximumSignificantDigits:8}).format(q);
+const pct=v=>(v>=0?'+':'')+nf({maximumFractionDigits:1}).format(v)+' %';
+const sgn=v=>v>=0?'up':'down';
+
+async function load(){
+  if(!S.pos.length){err='';render();return}
+  const ids=[...new Set(S.pos.map(p=>p.id))].join(',');
+  try{
+    const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(ids)+'&vs_currencies=usd,eur&include_24hr_change=true');
+    if(!r.ok)throw new Error(r.status===429?'Limite CoinGecko atteinte, réessaie dans une minute':'Erreur CoinGecko ('+r.status+')');
+    P={...P,...await r.json()};T=Date.now();err='';
+    try{localStorage.setItem(KEY+'-p',JSON.stringify({p:P,t:T}))}catch(e){}
+  }catch(e){err=(e.message&&e.message.length<80?e.message:'Réseau indisponible')+' · derniers prix affichés'}
+  render();
+}
+
+function render(){
+  const c=S.cur,rate=P.bitcoin&&P.bitcoin.usd&&P.bitcoin.eur?P.bitcoin.usd/P.bitcoin.eur:1;
+  $('eur').setAttribute('aria-pressed',c==='eur');$('usd').setAttribute('aria-pressed',c==='usd');
+  const G={};let missing=false;
+  S.pos.forEach(p=>{
+    const g=G[p.sym]||(G[p.sym]={sym:p.sym,qty:0,v:0,prev:0,vu:0,cost:0,allCost:true,ok:true});
+    const q=P[p.id];g.qty+=p.qty;
+    if(!q||q[c]==null||q.usd==null){g.ok=false;missing=true;return}
+    const v=p.qty*q[c],ch=q[c+'_24h_change']||0;
+    g.v+=v;g.prev+=v/(1+ch/100);g.vu+=p.qty*q.usd;
+    if(p.cost>0)g.cost+=p.cost;else g.allCost=false;
+  });
+  const gs=Object.values(G).sort((a,b)=>b.v-a.v);
+  let tot=0,prev=0,pnl=0,base=0;
+  gs.forEach(g=>{tot+=g.v;prev+=g.prev;if(g.allCost&&g.cost>0){pnl+=(g.vu-g.cost)/rate;base+=g.cost/rate}});
+  $('total').textContent=tot?fmt(tot,c):'–';
+  const d=tot-prev;
+  $('chg').className='chg '+sgn(d);$('chg').textContent=tot?(d>=0?'+':'')+fmt(d,c)+' ('+pct(prev?d/prev*100:0)+')':'';
+  $('pnl').innerHTML=base?'Depuis l’achat : <b class="'+sgn(pnl)+'">'+(pnl>=0?'+':'')+fmt(pnl,c)+' ('+pct(pnl/base*100)+')</b>':'';
+  const cols=['--c1','--c2','--c3','--c4'];let bar='',leg='',rest=0;
+  gs.forEach((g,k)=>{const w=tot?g.v/tot*100:0;
+    if(k<4){bar+='<i style="width:'+w+'%;background:var('+cols[k]+')"></i>';leg+='<span style="--c:var('+cols[k]+')"><b>'+esc(g.sym)+'</b> '+nf({maximumFractionDigits:1}).format(w)+' %</span>'}else rest+=w});
+  if(rest>0){bar+='<i style="width:'+rest+'%;background:var(--c5)"></i>';leg+='<span style="--c:var(--c5)"><b>Autres</b> '+nf({maximumFractionDigits:1}).format(rest)+' %</span>'}
+  $('bar').innerHTML=bar;$('legend').innerHTML=leg;
+  $('list').innerHTML=gs.length?gs.map(g=>{
+    const ch=g.prev?(g.v-g.prev)/g.prev*100:0,gp=g.allCost&&g.cost>0?(g.vu-g.cost)/g.cost*100:null;
+    return '<button class="row" data-s="1"><div class="n">'+esc(g.sym)+' <span class="s">'+fmtQ(g.qty)+'</span></div><div class="v">'+(g.ok?fmt(g.v,c):'–')+'</div>'
+      +'<div></div><div class="r">'+(g.ok?'<span class="'+sgn(ch)+'">'+pct(ch)+'</span>'+(gp!=null?' · <span class="'+sgn(gp)+'">'+pct(gp)+'</span>':''):'<span class="s">prix indisponible</span>')+'</div></button>'}).join('')
+    :'<div class="empty">Aucune position.<br><button class="btn ok" data-s="1">Importer mes positions</button></div>';
+  const t=T?new Date(T).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+  $('stamp').className='stamp'+(err?' err':'');
+  $('stamp').textContent=err||(T?'Prix CoinGecko à '+t:'')+(missing&&!err?' · un prix manque, vérifie l’identifiant':'');
+  if($('sdlg').open)fillSettings();
+}
+
+// réglages
+const sdlg=$('sdlg'),dlg=$('dlg'),num=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isNaN(v)?null:v};
+function fillSettings(){
+  $('plist').innerHTML=S.pos.length?S.pos.map((p,i)=>'<button data-i="'+i+'"><span>'+esc(p.sym)+' · '+esc(p.acct||'')+'</span><span>'+fmtQ(p.qty)+'</span></button>').join(''):'<div class="empty">Rien pour l’instant.</div>';
+  $('json').value=JSON.stringify(S.pos);
+}
+function openSettings(){fillSettings();if(!sdlg.open)sdlg.showModal()}
+$('list').addEventListener('click',e=>{if(e.target.closest('[data-s]'))openSettings()});
+$('settings').onclick=openSettings;
+$('sclose').onclick=()=>sdlg.close();
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openEdit(+b.dataset.i)});
+$('add').onclick=()=>openEdit(-1);
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('cp').textContent='Copié'}catch(e){$('json').select();$('cp').textContent='Sélectionné'}setTimeout(()=>$('cp').textContent='Copier',1500)};
+$('imp').onclick=()=>{
+  try{
+    const a=JSON.parse($('json').value);
+    if(!Array.isArray(a)||a.some(p=>!p||typeof p.id!=='string'||typeof p.sym!=='string'||typeof p.qty!=='number'))throw 0;
+    S.pos=a.map(p=>({id:p.id,sym:p.sym,acct:p.acct||'',qty:p.qty,cost:typeof p.cost==='number'?p.cost:null}));
+    save();sdlg.close();load();
+  }catch(e){alert('Texte invalide. Colle le texte copié depuis la sauvegarde, sans rien modifier.')}
+};
+function openEdit(i){
+  editing=i;const p=i>=0?S.pos[i]:{id:'',sym:'',acct:'',qty:'',cost:null};
+  $('dtitle').textContent=i>=0?'Modifier '+p.sym:'Ajouter une position';
+  $('idfields').style.display=i>=0?'none':'block';$('ddel').style.display=i>=0?'block':'none';
+  $('fid').value=p.id;$('fsym').value=p.sym;$('facct').value=p.acct||'';$('fqty').value=p.qty;$('fcost').value=p.cost==null?'':p.cost;
+  dlg.showModal();
+}
+$('dcancel').onclick=()=>dlg.close();
+$('ddel').onclick=()=>{S.pos.splice(editing,1);save();dlg.close();load()};
+$('dok').onclick=()=>{
+  const q=num($('fqty').value);if(q==null||q<0){$('fqty').focus();return}
+  const cost=num($('fcost').value),acct=$('facct').value.trim();
+  if(editing>=0)Object.assign(S.pos[editing],{qty:q,cost,acct});
+  else{const id=$('fid').value.trim().toLowerCase(),sym=$('fsym').value.trim().toUpperCase();if(!id||!sym)return;S.pos.push({id,sym,acct,qty:q,cost})}
+  save();dlg.close();load();
+};
+$('eur').onclick=()=>{S.cur='eur';save();render()};
+$('usd').onclick=()=>{S.cur='usd';save();render()};
+$('refresh').onclick=load;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-T>30000)load()});
+setInterval(()=>{if(!document.hidden)load()},60000);
+render();load();
+</script>
+</body>
+</html>
