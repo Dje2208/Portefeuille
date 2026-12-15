@@ -19,7 +19,7 @@ html,body{margin:0;background:var(--bg)}
 html{-webkit-text-size-adjust:100%}
 body{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;min-height:100dvh;
-padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:560px;margin:0 auto}
+padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:560px;margin:0 auto}
 button,input,select,textarea,summary{font:inherit;color:inherit}
 .eyebrow{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500}
 .mute{color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
