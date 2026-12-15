@@ -169,7 +169,7 @@ dialog h2{margin:0 0 12px;font-size:1.1rem}
   <section class="sec">
     <div class="eyebrow">Positions</div>
     <div class="plist" id="plist"></div>
-    <button class="btn ok" id="add">+ Ajouter une position</button>
+    <p class="foot" style="margin:10px 0 0">Touche une ligne pour corriger sa quantité ou son prix de revient. Les achats et ventes se saisissent dans « Nouvelle transaction ».</p>
   </section>
   <section class="sec">
     <div class="eyebrow">Résultat réalisé</div>
@@ -380,7 +380,6 @@ $('settings').onclick=openSettings;
 $('sclose').onclick=()=>sdlg.close();
 $('sreal').onchange=()=>{S.realized=num($('sreal').value);save();render()};
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openEdit(+b.dataset.i)});
-$('add').onclick=()=>openEdit(-1);
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('cp').textContent='Copié'}catch(e){$('json').select();$('cp').textContent='Sélectionné'}setTimeout(()=>$('cp').textContent='Copier',1500)};
 $('imp').onclick=()=>{
   try{
