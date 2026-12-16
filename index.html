@@ -527,13 +527,13 @@ async function doBackup(force){
   if(!force&&core===localStorage.getItem(GLAST))return true;
   ghBusy=true;
   try{
-    let sha;const g=await fetch(ghU(c),{headers:ghH(c),cache:'no-store'});
+    let sha;const g=await fetch(ghU(c)+'?t='+Date.now(),{headers:ghH(c)});
     if(g.status===200)sha=(await g.json()).sha;else if(g.status!==404){ghStat(ghMsg(g.status),1);return false}
     const body={message:'Sauvegarde '+new Date().toISOString(),content:enc(JSON.stringify({...backupObj(),date:new Date().toISOString()},null,1))};if(sha)body.sha=sha;
     const r=await fetch(ghU(c),{method:'PUT',headers:{...ghH(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){ghStat(ghMsg(r.status),1);return false}
     localStorage.setItem(GLAST,core);localStorage.setItem(GTIME,String(Date.now()));ghPending=false;ghShow();return true;
-  }catch(e){ghStat('Sauvegarde impossible (réseau). Nouvel essai à la prochaine modification.',1);ghPending=true;return false}
+  }catch(e){ghStat('Sauvegarde impossible : '+String(e&&e.message||e).slice(0,70)+'. Nouvel essai à la prochaine modification.',1);ghPending=true;return false}
   finally{ghBusy=false}
 }
 $('ghsave').onclick=async()=>{
@@ -549,7 +549,7 @@ $('ghdel').onclick=()=>{[GKEY,GLAST,GTIME].forEach(k=>localStorage.removeItem(k)
 $('ghrestore').onclick=async()=>{
   const c=ghCfg();if(!c){ghStat('Configure d’abord la sauvegarde.',1);return}
   try{
-    const g=await fetch(ghU(c),{headers:ghH(c),cache:'no-store'});
+    const g=await fetch(ghU(c)+'?t='+Date.now(),{headers:ghH(c)});
     if(!g.ok){ghStat(g.status===404?'Aucune sauvegarde trouvée dans ce dépôt.':ghMsg(g.status),1);return}
     const o=JSON.parse(dec((await g.json()).content));
     if(!Array.isArray(o.pos)||o.pos.some(p=>!p||typeof p.id!=='string'||typeof p.sym!=='string'||typeof p.qty!=='number'))throw 0;
