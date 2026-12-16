@@ -212,9 +212,9 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
     <div class="eyebrow">Sauvegarde automatique GitHub</div>
     <p class="foot">Après chaque modification, tes positions sont enregistrées dans un dépôt GitHub privé.</p>
     <label for="ghrepo">Dépôt privé (compte/nom)</label>
-    <input id="ghrepo" placeholder="Dje2208/crypto-backup" autocapitalize="none" autocorrect="off">
+    <input id="ghrepo" type="text" inputmode="url" placeholder="Dje2208/crypto-backup" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
     <label for="ghtoken">Jeton d’accès (Contents : lecture et écriture)</label>
-    <input id="ghtoken" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="Colle ton jeton ici">
+    <input id="ghtoken" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Colle ton jeton ici">
     <div class="dact"><button class="btn" id="ghrestore">Restaurer</button><button class="btn ok" id="ghsave" style="margin-top:0;width:auto">Enregistrer et tester</button></div>
     <button class="btn del" id="ghdel" style="width:100%;margin-top:10px" hidden>Supprimer la connexion</button>
     <div class="ghstat" id="ghstat" role="status"></div>
@@ -537,8 +537,10 @@ async function doBackup(force){
   finally{ghBusy=false}
 }
 $('ghsave').onclick=async()=>{
-  const repo=$('ghrepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,''),old=ghCfg(),token=$('ghtoken').value.trim()||(old&&old.token);
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){ghStat('Indique le dépôt (compte/nom) et le jeton.',1);return}
+  const repo=$('ghrepo').value.trim().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200B-\u200D\uFEFF\s]/g,'').replace(/^@/,'').replace(/^https?:\/\/(www\.)?github\.com\//,'').replace(/\.git$/,'').split('/').filter(Boolean).slice(0,2).join('/'),old=ghCfg(),token=($('ghtoken').value||'').replace(/\s/g,'')||(old&&old.token);
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghStat('Dépôt invalide. Texte lu : « '+(repo||'(vide)')+' ». Écris compte/nom, par exemple Dje2208/crypto-backup.',1);return}
+  if(!token){ghStat('Jeton manquant : colle le jeton qui commence par github_pat_.',1);return}
+  if(!/^(github_pat_|ghp_)[\w]+$/.test(token)){ghStat('Ce texte n’est pas un jeton GitHub. Un jeton commence par github_pat_ et ce n’est pas une adresse web.',1);return}
   localStorage.setItem(GKEY,JSON.stringify({repo,token}));ghStat('Test en cours…');
   if(await doBackup(true))ghLabel();
   else{if(old)localStorage.setItem(GKEY,JSON.stringify(old));else localStorage.removeItem(GKEY)}
