@@ -115,6 +115,11 @@ html.locked body>*:not(#lock){visibility:hidden}
 #lockbtn{display:none}
 html.lock-on:not(.locked) #lockbtn{display:inline-flex}
 html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+.ib svg{width:20px;height:20px;display:block;margin:auto}
+.ib[aria-pressed=true]{border-color:rgba(247,147,26,.6);color:var(--or)}
+.top>div:first-child{min-width:0}
+.ghstat{font-size:.8rem;color:var(--mute);margin-top:10px;min-height:1.2em}
+.ghstat.err{color:var(--down)}
 @media (prefers-reduced-motion:reduce){.plus{transition:none}}
 </style>
 </head>
@@ -131,6 +136,7 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 <header class="top">
   <div><div class="eyebrow">Crypto Portfolio</div><div class="date" id="date"></div></div>
   <div class="tools">
+    <button class="ib" id="eye" aria-pressed="false" aria-label="Masquer les montants"></button>
     <button class="ib" id="refresh" aria-label="Actualiser les prix">↻</button>
     <button class="ib" id="settings" aria-label="Réglages">⚙</button>
   </div>
@@ -203,7 +209,18 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
     <button class="btn ok" id="lockset">Activer le verrouillage Face ID</button>
   </section>
   <section class="sec">
-    <div class="eyebrow">Sauvegarde et import</div>
+    <div class="eyebrow">Sauvegarde automatique GitHub</div>
+    <p class="foot">Après chaque modification, tes positions sont enregistrées dans un dépôt GitHub privé.</p>
+    <label for="ghrepo">Dépôt privé (compte/nom)</label>
+    <input id="ghrepo" placeholder="Dje2208/crypto-backup" autocapitalize="none" autocorrect="off">
+    <label for="ghtoken">Jeton d’accès (Contents : lecture et écriture)</label>
+    <input id="ghtoken" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="Colle ton jeton ici">
+    <div class="dact"><button class="btn" id="ghrestore">Restaurer</button><button class="btn ok" id="ghsave" style="margin-top:0;width:auto">Enregistrer et tester</button></div>
+    <button class="btn del" id="ghdel" style="width:100%;margin-top:10px" hidden>Supprimer la connexion</button>
+    <div class="ghstat" id="ghstat" role="status"></div>
+  </section>
+  <section class="sec">
+    <div class="eyebrow">Sauvegarde manuelle</div>
     <p class="foot">Copie ce texte dans Notes pour conserver tes données. Pour les restaurer, colle-le ici puis touche Importer.</p>
     <textarea id="json" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Sauvegarde"></textarea>
     <div class="dact"><button class="btn" id="cp">Copier</button><button class="btn ok" id="imp" style="margin-top:0;width:auto">Importer</button></div>
@@ -229,17 +246,18 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 
 <script>
 const KEY='portefeuille-v3',NAMES={BTC:'Bitcoin',OMI:'Ecomi',BAT:'Basic Attention Token',LUNC:'Terra Luna Classic',MEX:'xExchange',ETH:'Ethereum',SOL:'Solana',LINK:'Chainlink',DOGE:'Dogecoin',AAVE:'Aave'};
-let S={pos:[],cur:'eur',undo:null,realized:null},P={},T=0,SP={t:0,d:{},img:{},tried:{}},editing=-1,err='',ttype='buy',shown=0,shownCur='';
+let S={pos:[],cur:'eur',undo:null,realized:null,priv:false},P={},T=0,SP={t:0,d:{},img:{},tried:{}},editing=-1,err='',ttype='buy',shown=0,shownCur='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&Array.isArray(r.pos))S={undo:null,...r};
     const c=JSON.parse(localStorage.getItem(KEY+'-p')||'null');if(c){P=c.p||{};T=c.t||0}
     const s=JSON.parse(localStorage.getItem(KEY+'-sp')||'null');if(s&&s.d)SP={img:{},tried:{},...s}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedBackup()};
 const nf=o=>new Intl.NumberFormat('fr-FR',o);
-const fmt=(v,c)=>nf({style:'currency',currency:c.toUpperCase(),currencyDisplay:'narrowSymbol',maximumFractionDigits:Math.abs(v)<1?4:(Math.abs(v)>=1000?0:2)}).format(v);
-const fmt2=(v,c)=>nf({style:'currency',currency:c.toUpperCase(),currencyDisplay:'narrowSymbol',maximumFractionDigits:2}).format(v);
-const fmtQ=q=>nf({maximumSignificantDigits:8}).format(q);
+const MASK=c=>'•••• '+(c==='eur'?'€':'$');
+const fmt=(v,c)=>S.priv?MASK(c):nf({style:'currency',currency:c.toUpperCase(),currencyDisplay:'narrowSymbol',maximumFractionDigits:Math.abs(v)<1?4:(Math.abs(v)>=1000?0:2)}).format(v);
+const fmt2=(v,c)=>S.priv?MASK(c):nf({style:'currency',currency:c.toUpperCase(),currencyDisplay:'narrowSymbol',maximumFractionDigits:2}).format(v);
+const fmtQ=q=>S.priv?'••••':nf({maximumSignificantDigits:8}).format(q);
 const pct=v=>(v>=0?'+':'')+nf({maximumFractionDigits:1}).format(v)+' %';
 const sgn=v=>v>=0?'up':'down';
 const arrow=v=>v>=0?'▲':'▼';
@@ -278,6 +296,7 @@ function logo(g){const u=SP.img&&SP.img[g.id],l=esc(g.sym.charAt(0));return u?'<
 function setTotal(v,c){
   const el=$('total');
   if(!v){el.textContent='–';shown=0;return}
+  if(S.priv){shown=0;el.textContent=MASK(c);el.style.fontSize='';return}
   const from=shownCur===c?shown:0,to=v;shown=v;shownCur=c;
   if(from===to||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt2(to,c);fit();return}
   const t0=performance.now(),dur=650;
@@ -397,7 +416,7 @@ $('tsave').onclick=()=>{
 const sdlg=$('sdlg'),dlg=$('dlg');
 function fillSettings(){
   $('plist').innerHTML=S.pos.length?S.pos.map((p,i)=>'<button data-i="'+i+'"><span class="pn"><b>'+esc(nm(p.sym))+'</b><small>'+esc(p.acct||'Sans compte')+'</small></span><span class="pq">'+fmtQ(p.qty)+' '+esc(p.sym)+'<i>›</i></span></button>').join(''):'<div class="empty" style="border:0">Rien pour l’instant.</div>';
-  $('json').value=JSON.stringify({pos:S.pos,realized:typeof S.realized==='number'?S.realized:null});$('sreal').value=typeof S.realized==='number'?S.realized:'';lockLabel();
+  fillPriv();lockLabel();ghLabel();
 }
 function openSettings(){fillSettings();if(!sdlg.open)sdlg.showModal()}
 $('list').addEventListener('error',e=>{const i=e.target;if(i.tagName==='IMG'){const b=document.createElement('span');b.className='lg lgf';b.textContent=i.dataset.s||'';i.replaceWith(b)}},true);
@@ -406,8 +425,9 @@ $('settings').onclick=openSettings;
 $('sclose').onclick=()=>sdlg.close();
 $('sreal').onchange=()=>{S.realized=num($('sreal').value);save();render()};
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openEdit(+b.dataset.i)});
-$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);$('cp').textContent='Copié'}catch(e){$('json').select();$('cp').textContent='Sélectionné'}setTimeout(()=>$('cp').textContent='Copier',1500)};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());$('cp').textContent='Copié'}catch(e){$('json').select();$('cp').textContent='Sélectionné'}setTimeout(()=>$('cp').textContent='Copier',1500)};
 $('imp').onclick=()=>{
+  if(S.priv){alert('Réaffiche les montants (icône œil) pour importer.');return}
   try{
     const o=JSON.parse($('json').value),a=Array.isArray(o)?o:o&&o.pos;
     if(!Array.isArray(a)||a.some(p=>!p||typeof p.id!=='string'||typeof p.sym!=='string'||typeof p.qty!=='number'))throw 0;
@@ -417,6 +437,7 @@ $('imp').onclick=()=>{
   }catch(e){alert('Texte invalide. Colle le texte copié depuis la sauvegarde, sans rien modifier.')}
 };
 function openEdit(i){
+  if(S.priv){alert('Réaffiche les montants (icône œil) pour modifier une position.');return}
   editing=i;const p=i>=0?S.pos[i]:{id:'',sym:'',acct:'Kraken',qty:'',cost:null};
   $('dtitle').textContent=i>=0?'Modifier '+p.sym:'Ajouter une position';
   $('idfields').style.display=i>=0?'none':'block';$('ddel').style.display=i>=0?'block':'none';
@@ -470,8 +491,74 @@ $('unlockbtn').onclick=async()=>{
 $('lockbtn').onclick=lockNow;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lockNow()});
 addEventListener('pagehide',lockNow);
+
+// bouton œil : masque tous les montants et quantités
+const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19C5.5 19 2 12 2 12a18.5 18.5 0 0 1 4.06-5.06M9.9 4.24A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+function setEye(){const b=$('eye');b.innerHTML=S.priv?EYE_OFF:EYE;b.setAttribute('aria-pressed',!!S.priv);b.setAttribute('aria-label',S.priv?'Afficher les montants':'Masquer les montants')}
+$('eye').onclick=()=>{S.priv=!S.priv;save();setEye();render()};
+function fillPriv(){
+  const pv=!!S.priv,j=$('json'),r=$('sreal');
+  j.value=pv?'':backupText();j.readOnly=pv;j.placeholder=pv?'Masqué : réaffiche les montants pour voir la sauvegarde':'';
+  r.value=pv?'':(typeof S.realized==='number'?S.realized:'');r.readOnly=pv;r.placeholder=pv?'••••':'ex. -16158,73';
+}
+
+// sauvegarde automatique dans un dépôt GitHub privé
+const GKEY='portefeuille-v3-gh',GLAST=GKEY+'-last',GTIME=GKEY+'-time';
+let ghTimer=null,ghBusy=false,ghPending=false;
+const ghCfg=()=>{try{const c=JSON.parse(localStorage.getItem(GKEY)||'null');return c&&c.repo&&c.token?c:null}catch(e){return null}};
+const enc=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+const dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghH=c=>({'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+const ghU=c=>'https://api.github.com/repos/'+c.repo+'/contents/portefeuille.json';
+function backupObj(){return {pos:S.pos,realized:typeof S.realized==='number'?S.realized:null}}
+function backupText(){return JSON.stringify(backupObj())}
+function ghStat(t,bad){const e=$('ghstat');e.textContent=t;e.className='ghstat'+(bad?' err':'')}
+function ghMsg(n){return n===401?'Jeton invalide ou expiré.':n===403?'Accès refusé : vérifie que le jeton a le droit Contents en lecture et écriture.':n===404?'Dépôt introuvable, ou jeton sans accès à ce dépôt.':'Erreur GitHub ('+n+').'}
+function ghShow(){const t=+localStorage.getItem(GTIME);ghStat(t?'Dernière sauvegarde : '+new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Aucune sauvegarde pour le moment.')}
+function ghLabel(){
+  const c=ghCfg();$('ghrepo').value=c?c.repo:'';$('ghtoken').value='';$('ghtoken').placeholder=c?'Jeton enregistré (colle-en un nouveau pour le remplacer)':'Colle ton jeton ici';
+  $('ghdel').hidden=!c;if(c)ghShow();else ghStat('Non configuré.');
+}
+function schedBackup(){if(!ghCfg())return;clearTimeout(ghTimer);ghTimer=setTimeout(()=>doBackup(false),2500)}
+async function doBackup(force){
+  const c=ghCfg();if(!c||ghBusy)return false;
+  const core=backupText();
+  if(!force&&core===localStorage.getItem(GLAST))return true;
+  ghBusy=true;
+  try{
+    let sha;const g=await fetch(ghU(c),{headers:ghH(c),cache:'no-store'});
+    if(g.status===200)sha=(await g.json()).sha;else if(g.status!==404){ghStat(ghMsg(g.status),1);return false}
+    const body={message:'Sauvegarde '+new Date().toISOString(),content:enc(JSON.stringify({...backupObj(),date:new Date().toISOString()},null,1))};if(sha)body.sha=sha;
+    const r=await fetch(ghU(c),{method:'PUT',headers:{...ghH(c),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){ghStat(ghMsg(r.status),1);return false}
+    localStorage.setItem(GLAST,core);localStorage.setItem(GTIME,String(Date.now()));ghPending=false;ghShow();return true;
+  }catch(e){ghStat('Sauvegarde impossible (réseau). Nouvel essai à la prochaine modification.',1);ghPending=true;return false}
+  finally{ghBusy=false}
+}
+$('ghsave').onclick=async()=>{
+  const repo=$('ghrepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,''),old=ghCfg(),token=$('ghtoken').value.trim()||(old&&old.token);
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){ghStat('Indique le dépôt (compte/nom) et le jeton.',1);return}
+  localStorage.setItem(GKEY,JSON.stringify({repo,token}));ghStat('Test en cours…');
+  if(await doBackup(true))ghLabel();
+  else{if(old)localStorage.setItem(GKEY,JSON.stringify(old));else localStorage.removeItem(GKEY)}
+};
+$('ghdel').onclick=()=>{[GKEY,GLAST,GTIME].forEach(k=>localStorage.removeItem(k));ghLabel()};
+$('ghrestore').onclick=async()=>{
+  const c=ghCfg();if(!c){ghStat('Configure d’abord la sauvegarde.',1);return}
+  try{
+    const g=await fetch(ghU(c),{headers:ghH(c),cache:'no-store'});
+    if(!g.ok){ghStat(g.status===404?'Aucune sauvegarde trouvée dans ce dépôt.':ghMsg(g.status),1);return}
+    const o=JSON.parse(dec((await g.json()).content));
+    if(!Array.isArray(o.pos)||o.pos.some(p=>!p||typeof p.id!=='string'||typeof p.sym!=='string'||typeof p.qty!=='number'))throw 0;
+    if(!confirm('Remplacer tes positions actuelles par la dernière sauvegarde GitHub ?'))return;
+    S.pos=o.pos.map(p=>({id:p.id,sym:p.sym,acct:p.acct||'',qty:p.qty,cost:typeof p.cost==='number'?p.cost:null}));
+    S.realized=typeof o.realized==='number'?o.realized:null;S.undo=null;save();sdlg.close();load();
+  }catch(e){ghStat('Restauration impossible : sauvegarde illisible ou réseau indisponible.',1)}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ghPending)doBackup(false)});
 addEventListener('resize',fit);
-setType('buy');render();load();
+setType('buy');setEye();render();load();
 </script>
 </body>
 </html>
