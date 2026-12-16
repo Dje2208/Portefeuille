@@ -118,7 +118,7 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 .ib svg{width:20px;height:20px;display:block;margin:auto}
 .ib[aria-pressed=true]{border-color:rgba(247,147,26,.6);color:var(--or)}
 .top>div:first-child{min-width:0}
-.ghstat{font-size:.8rem;color:var(--mute);margin-top:10px;min-height:1.2em}
+.ghstat{font-size:.8rem;color:var(--mute);margin-top:10px;min-height:1.2em;white-space:pre-line;word-break:break-word}
 .ghstat.err{color:var(--down)}
 @media (prefers-reduced-motion:reduce){.plus{transition:none}}
 </style>
@@ -217,6 +217,7 @@ html.lock-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
     <input id="ghtoken" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Colle ton jeton ici">
     <div class="dact"><button class="btn" id="ghrestore">Restaurer</button><button class="btn ok" id="ghsave" style="margin-top:0;width:auto">Enregistrer et tester</button></div>
     <button class="btn del" id="ghdel" style="width:100%;margin-top:10px" hidden>Supprimer la connexion</button>
+    <button class="btn" id="ghdiag" style="width:100%;margin-top:10px">Diagnostiquer la connexion</button>
     <div class="ghstat" id="ghstat" role="status"></div>
   </section>
   <section class="sec">
@@ -536,14 +537,26 @@ async function doBackup(force){
   }catch(e){ghStat('Sauvegarde impossible : '+String(e&&e.message||e).slice(0,70)+'. Nouvel essai à la prochaine modification.',1);ghPending=true;return false}
   finally{ghBusy=false}
 }
+const normRepo=v=>String(v||'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200B-\u200D\uFEFF\s]/g,'').replace(/^@/,'').replace(/^https?:\/\/(www\.)?github\.com\//,'').replace(/\.git$/,'').split('/').filter(Boolean).slice(0,2).join('/');
 $('ghsave').onclick=async()=>{
-  const repo=$('ghrepo').value.trim().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200B-\u200D\uFEFF\s]/g,'').replace(/^@/,'').replace(/^https?:\/\/(www\.)?github\.com\//,'').replace(/\.git$/,'').split('/').filter(Boolean).slice(0,2).join('/'),old=ghCfg(),token=($('ghtoken').value||'').replace(/\s/g,'')||(old&&old.token);
+  const repo=normRepo($('ghrepo').value),old=ghCfg(),token=($('ghtoken').value||'').replace(/\s/g,'')||(old&&old.token);
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghStat('Dépôt invalide. Texte lu : « '+(repo||'(vide)')+' ». Écris compte/nom, par exemple Dje2208/crypto-backup.',1);return}
   if(!token){ghStat('Jeton manquant : colle le jeton qui commence par github_pat_.',1);return}
   if(!/^(github_pat_|ghp_)[\w]+$/.test(token)){ghStat('Ce texte n’est pas un jeton GitHub. Un jeton commence par github_pat_ et ce n’est pas une adresse web.',1);return}
   localStorage.setItem(GKEY,JSON.stringify({repo,token}));ghStat('Test en cours…');
   if(await doBackup(true))ghLabel();
   else{if(old)localStorage.setItem(GKEY,JSON.stringify(old));else localStorage.removeItem(GKEY)}
+};
+$('ghdiag').onclick=async()=>{
+  const c=ghCfg(),repo=normRepo($('ghrepo').value)||(c&&c.repo)||'',token=($('ghtoken').value||'').replace(/\s/g,'')||(c&&c.token)||'',out=[];
+  const step=async(label,fn)=>{try{out.push('✓ '+label+' : '+await fn())}catch(e){out.push('✗ '+label+' : '+String(e&&e.message||e).slice(0,60))}ghStat(out.join('\n'))};
+  ghStat('Diagnostic en cours…');
+  await step('1. GitHub joignable',async()=>(await fetch('https://api.github.com/zen')).status+' (200 attendu)');
+  await step('2. En-tête Authorization',async()=>(await fetch('https://api.github.com/zen',{headers:{'Authorization':'Bearer test'}})).status+' (401 attendu)');
+  if(/^[\w.-]+\/[\w.-]+$/.test(repo)&&token)await step('3. Dépôt avec ton jeton',async()=>(await fetch('https://api.github.com/repos/'+repo+'?t='+Date.now(),{headers:ghH({token})})).status+' (200 attendu)');
+  else out.push('3. Dépôt et jeton à renseigner pour ce test');
+  out.push('Navigateur : '+navigator.userAgent.replace('Mozilla/5.0 ','').slice(0,70));
+  ghStat(out.join('\n'));
 };
 $('ghdel').onclick=()=>{[GKEY,GLAST,GTIME].forEach(k=>localStorage.removeItem(k));ghLabel()};
 $('ghrestore').onclick=async()=>{
