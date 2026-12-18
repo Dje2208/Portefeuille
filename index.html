@@ -140,6 +140,13 @@ html.locked .tabs{display:none}
 .invest b{color:var(--ink);font-weight:700}
 .ghwarn{margin:0 16px 10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(247,147,26,.5);background:rgba(247,147,26,.12);font-size:.85rem}
 html.locked .ghwarn{display:none}
+.tabs button.addtx{flex:none;width:44px;height:44px;border-radius:50%;background:var(--or,#f7931a);color:#111;font-size:1.5rem;font-weight:700;line-height:1;box-shadow:0 4px 16px rgba(247,147,26,.45)}
+.tabs button.addtx:active{transform:scale(.93)}
+.txprev{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(247,147,26,.10);border:1px solid rgba(247,147,26,.35);font-size:.9rem;line-height:1.5}
+.txprev:empty{display:none}
+.qbtns{display:flex;gap:6px;margin-top:6px}
+.qbtns button{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mute);font-weight:600;cursor:pointer}
+.qbtns button:active{background:rgba(247,147,26,.2);color:#fff}
 .pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 100px);overscroll-behavior-y:contain}
@@ -220,7 +227,6 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
     <div class="sub" id="pnls"></div>
   </section>
 
-  <button class="newtx" id="newtx"><span class="plus" aria-hidden="true" style="transform:none">+</span><span>Nouvelle transaction</span></button>
 
   <div class="eyebrow lh">Cryptos détenues</div>
   <div id="list"></div>
@@ -246,6 +252,7 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
   <button data-p="0" aria-selected="true">Portefeuille</button>
   <button data-p="1" aria-selected="false">ETF</button>
   <button data-p="2" aria-selected="false">Journal</button>
+  <button class="addtx" id="addtx" aria-label="Nouvelle transaction">+</button>
 </nav>
 
 </div>
@@ -261,11 +268,13 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
     </div>
     <div><label for="tacct">Compte</label><input id="tacct" list="accts" placeholder="ex. Kraken"><datalist id="accts"></datalist></div>
     <div><label for="tdate">Date</label><input id="tdate" type="date"></div>
-    <div><label for="tqty">Quantité</label><input id="tqty" inputmode="decimal"></div>
+    <div><label for="tqty">Quantité</label><input id="tqty" inputmode="decimal">
+      <div class="qbtns" id="qbtns" hidden><button type="button" data-q="0.25">25 %</button><button type="button" data-q="0.5">50 %</button><button type="button" data-q="1">100 %</button></div></div>
     <div><label for="tamt" id="tamtl">Montant payé</label><input id="tamt" inputmode="decimal" placeholder="hors frais"></div>
     <div><label for="tfee">Frais</label><input id="tfee" inputmode="decimal" placeholder="0"></div>
     <div><label for="tcur">Devise</label><select id="tcur"><option>USD</option><option>EUR</option></select></div>
   </div>
+  <div class="txprev" id="txprev"></div>
   <button class="btn ok" id="tsave" style="width:100%;margin-top:16px">Enregistrer l’achat</button>
   <div id="tmsg" role="status"></div>
 </dialog>
@@ -541,15 +550,49 @@ function setType(t){
   document.querySelectorAll('#ttype button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
   $('tamtl').textContent=t==='buy'?'Montant payé':'Montant reçu';
   $('tsave').textContent=t==='buy'?'Enregistrer l’achat':'Enregistrer la vente';
+  if(typeof txPreview==='function')txPreview();
 }
 function tmsg(t,bad){const m=$('tmsg');m.className=bad?'err':'';m.textContent=t}
 function openTx(){
   fillForm();setType('buy');tmsg('');
   $('tacct').value=S.set.acct;$('tcur').value=S.set.cur;$('tdate').value=today();
-  ['tqty','tamt','tfee'].forEach(k=>$(k).value='');
+  ['tqty','tamt','tfee'].forEach(k=>$(k).value='');amtAuto=false;$('txprev').textContent='';
   if(!txdlg.open)txdlg.showModal();
 }
-$('newtx').onclick=openTx;
+$('addtx').onclick=openTx;
+let amtAuto=false;
+function txCoin(){const sel=$('tcoin').value;if(sel==='__new')return{id:$('tid').value.trim().toLowerCase(),sym:$('tsym').value.trim().toUpperCase()};const p=S.pos.find(p=>p.id===sel);return{id:sel,sym:p?p.sym:''}}
+function txPrice(){const{id}=txCoin();const q=P[id];if(!q)return null;return $('tcur').value==='EUR'?q.eur:q.usd}
+function txHeld(){const{id}=txCoin();const acct=($('tacct').value.trim()||S.set.acct).toLowerCase();const p=S.pos.find(p=>p.id===id&&(p.acct||'').toLowerCase()===acct);return p?p.qty:0}
+function txPreview(){
+  const buy=txType==='buy',qty=num($('tqty').value),amt=num($('tamt').value),fee=num($('tfee').value)||0;
+  const cur=$('tcur').value.toLowerCase(),{id,sym}=txCoin(),acct=$('tacct').value.trim()||S.set.acct;
+  $('qbtns').hidden=buy;
+  const pv=$('txprev');
+  if(!(qty>0)||amt==null||amt<0||!sym){pv.textContent='';return}
+  const unit=amt/qty;
+  let h=(buy?'Achat':'Vente')+' de <b>'+fmtQ(qty)+' '+esc(sym)+'</b> pour <b>'+fmt2(amt+fee,cur)+'</b> sur '+esc(acct)+'<br>Prix unitaire : ≈ <b>'+fmt(unit,cur)+'</b> par '+esc(sym);
+  if(buy){
+    const pos=S.pos.filter(x=>x.id===id);
+    const tq=pos.reduce((a,x)=>a+x.qty,0),tc=pos.reduce((a,x)=>a+(x.cost||0),0);
+    const r=cur==='eur'?(usdPerEur()||1):1;
+    if(tq>0&&tc>0)h+='<br>Nouveau prix moyen : <b>'+fmt((tc+(amt+fee)*r)/(tq+qty), 'usd')+'</b>';
+  }else{
+    const held=txHeld();
+    if(held>0)h+='<br>Reste après vente : <b>'+fmtQ(Math.max(held-qty,0))+' '+esc(sym)+'</b>';
+  }
+  pv.innerHTML=h;
+}
+function txAutoAmt(){
+  const qty=num($('tqty').value),pr=txPrice();
+  if(qty>0&&pr&&($('tamt').value===''||amtAuto)){$('tamt').value=String(+(qty*pr).toFixed(2)).replace('.',',');amtAuto=true}
+  txPreview();
+}
+['tqty'].forEach(k=>$(k).addEventListener('input',txAutoAmt));
+['tamt','tfee','tacct','tid','tsym'].forEach(k=>$(k).addEventListener('input',()=>{if(k==='tamt')amtAuto=false;txPreview()}));
+$('tcur').addEventListener('change',()=>{amtAuto=false;$('tamt').value='';txAutoAmt()});
+$('tcoin').addEventListener('change',()=>{amtAuto=false;$('tamt').value='';txAutoAmt()});
+$('qbtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;const held=txHeld();if(held>0){$('tqty').value=String(+(held*+b.dataset.q).toFixed(12)).replace('.',',');txAutoAmt()}};
 $('list').addEventListener('click',e=>{if(e.target.closest('#emptytx'))openTx()});
 $('txclose').onclick=()=>txdlg.close();
 document.querySelectorAll('#ttype button').forEach(b=>b.onclick=()=>setType(b.dataset.t));
