@@ -128,9 +128,11 @@ body{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:colu
 html.lock-on body{padding-bottom:0}
 #app{width:100%;max-width:560px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column}
 .top{padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right));margin-bottom:10px}
-.tabs{display:flex;gap:6px;padding:0 16px;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;min-height:42px;border:0;background:none;color:var(--mute);font-weight:600;border-bottom:2px solid transparent;cursor:pointer}
-.tabs button[aria-selected=true]{color:var(--or);border-bottom-color:var(--or)}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:50;display:flex;gap:4px;padding:6px;width:min(92vw,430px);border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(28,28,32,.55);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:600;font-size:.92rem;cursor:pointer;transition:background .25s,color .25s}
+.tabs button[aria-selected=true]{color:#fff;background:rgba(247,147,26,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.tabs button:active{transform:scale(.97)}
+html.locked .tabs{display:none}
 .pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 100px);overscroll-behavior-y:contain}
@@ -180,11 +182,6 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
     <button class="ib" id="settings" aria-label="Réglages">⚙</button>
   </div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Pages">
-  <button data-p="0" aria-selected="true">Portefeuille</button>
-  <button data-p="1" aria-selected="false">ETF</button>
-  <button data-p="2" aria-selected="false">Journal</button>
-</nav>
 
 <main class="pages" id="pages">
 <section class="page" id="p1" aria-label="Portefeuille">
@@ -236,6 +233,12 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
   <div id="jlist"></div>
 </section>
 </main>
+<nav class="tabs" id="tabs" aria-label="Pages">
+  <button data-p="0" aria-selected="true">Portefeuille</button>
+  <button data-p="1" aria-selected="false">ETF</button>
+  <button data-p="2" aria-selected="false">Journal</button>
+</nav>
+
 </div>
 
 <dialog id="txdlg" class="sheet">
@@ -737,8 +740,18 @@ $('unlockbtn').onclick=async()=>{
   if(await verify()){HTML.classList.remove('locked');render();load()}else $('lockmsg').textContent='Échec. Réessaie.';
 };
 $('lockbtn').onclick=lockNow;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)lockNow()});
+let unlocking=false;
+async function autoUnlock(){
+  if(unlocking||!lockId()||!HTML.classList.contains('locked'))return;
+  unlocking=true;
+  try{
+    if(await verify()){HTML.classList.remove('locked');render();load()}
+  }finally{unlocking=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lockNow();else setTimeout(autoUnlock,350)});
 addEventListener('pagehide',lockNow);
+addEventListener('pageshow',()=>setTimeout(autoUnlock,350));
+setTimeout(autoUnlock,450);
 
 
 // sauvegarde automatique dans un dépôt GitHub privé
