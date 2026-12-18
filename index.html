@@ -133,6 +133,13 @@ html.lock-on body{padding-bottom:0}
 .tabs button[aria-selected=true]{color:#fff;background:rgba(247,147,26,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .tabs button:active{transform:scale(.97)}
 html.locked .tabs{display:none}
+.page{transition:opacity .3s ease}
+.asset,.j,.newtx{transition:transform .15s ease,background .2s ease}
+.asset:active,.j:active,.newtx:active{transform:scale(.985)}
+.invest{margin-top:10px;font-size:.85rem;color:var(--mute)}
+.invest b{color:var(--ink);font-weight:700}
+.ghwarn{margin:0 16px 10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(247,147,26,.5);background:rgba(247,147,26,.12);font-size:.85rem}
+html.locked .ghwarn{display:none}
 .pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .pages::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 100px);overscroll-behavior-y:contain}
@@ -183,6 +190,7 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
   </div>
 </header>
 
+<div class="ghwarn" id="ghwarn" hidden></div>
 <main class="pages" id="pages">
 <section class="page" id="p1" aria-label="Portefeuille">
   <div class="ptr"></div>
@@ -197,7 +205,7 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
       <path id="sa" fill="url(#g)"/><path id="sl" fill="none" stroke="#f7931a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     </svg>
     <div class="cap" id="cap" hidden></div>
-    <div class="seg mini" id="cseg" role="group" aria-label="Courbe"><button id="c7" aria-pressed="true">7 jours</button><button id="ch" aria-pressed="false">Mon historique</button></div>
+    <div class="seg mini" id="cseg" role="group" aria-label="Courbe"><button id="c7" aria-pressed="true">7 jours</button><button id="c30" aria-pressed="false">30 jours</button><button id="c90" aria-pressed="false">90 jours</button><button id="ch" aria-pressed="false">Depuis le début</button></div>
   </section>
 
   <section class="pnl" aria-label="Plus ou moins-value">
@@ -208,6 +216,7 @@ input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
       <div><span class="mute">Latente (détenu)</span><b id="pl"></b></div>
       <button class="cellbtn" id="prbox" aria-label="Corriger le résultat réalisé"><span class="mute">Réalisée (ventes) ✎</span><b id="pr"></b></button>
     </div>
+    <div class="invest" id="invest" hidden></div>
     <div class="sub" id="pnls"></div>
   </section>
 
@@ -395,10 +404,12 @@ function drawLine(v){
   $('sl').setAttribute('d',line);$('sa').setAttribute('d',line+' L'+W+' '+H+' L0 '+H+' Z');$('spark').toggleAttribute('hidden',false);
 }
 function drawChart(c,rate){
-  $('c7').setAttribute('aria-pressed',chart==='7d');$('ch').setAttribute('aria-pressed',chart==='hist');
+  $('c7').setAttribute('aria-pressed',chart==='7d');$('c30').setAttribute('aria-pressed',chart==='30d');$('c90').setAttribute('aria-pressed',chart==='90d');$('ch').setAttribute('aria-pressed',chart==='hist');
   const cap=$('cap');cap.hidden=false;
-  if(chart==='hist'){
-    const h=S.hist;
+  if(chart!=='7d'){
+    const days=chart==='30d'?30:chart==='90d'?90:0;
+    const cut=days?new Date(Date.now()-days*86400000).toISOString().slice(0,10):'';
+    const h=S.hist.filter(x=>!days||x.d>=cut);
     if(h.length<2){$('spark').toggleAttribute('hidden',true);cap.textContent='La courbe se construit : un point par jour d’ouverture, premier point aujourd’hui.';return}
     drawLine(h.map(x=>c==='eur'?x.e:x.u));cap.textContent='Valeur réelle enregistrée à chaque ouverture, depuis le '+fdate(h[0].d)+'.';return;
   }
@@ -442,6 +453,9 @@ function render(){
   const net=tot-main,pp=$('pnlp');
   pp.hidden=!(known&&net>0);
   if(!pp.hidden){pp.className='pill '+sgn(main);pp.textContent=arrow(main)+' '+pct(main/net*100)+' du capital net investi'}
+  const inv=$('invest');
+  inv.hidden=!(known&&net>0);
+  if(!inv.hidden)inv.innerHTML='Capital net investi : <b>'+fmt2(net,c)+'</b> · valeur actuelle <b>'+fmt2(tot,c)+'</b>';
   $('split').hidden=!(hasR&&inc);
   if(hasR&&inc){$('pl').className=sgn(pnl);$('pl').textContent=(pnl>=0?'+':'')+fmt2(pnl,c);$('pr').className=sgn(real);$('pr').textContent=(real>=0?'+':'')+fmt2(real,c)}
   $('pnls').textContent=!known&&S.pos.length?'Renseigne les prix de revient en touchant une crypto':(excl.length?'Hors '+excl.join(', ')+' : prix de revient inconnu':(!hasR?'Touche ici pour saisir ton résultat réalisé':''));
@@ -461,6 +475,7 @@ function render(){
   $('stamp').className='stamp'+(err?' err':'');
   $('stamp').textContent=err||(T?'Prix CoinGecko à '+t:'')+(missing&&!err?' · un prix manque, vérifie l’identifiant':'');
   renderJournal();
+  if(typeof ghWarn==='function')ghWarn();
 }
 
 // ---------- journal et moteur de transactions
@@ -602,6 +617,8 @@ $('eye').onclick=()=>{S.priv=!S.priv;saveQuiet();setEye();render()};
 $('eur').onclick=()=>{S.cur='eur';saveQuiet();render()};
 $('usd').onclick=()=>{S.cur='usd';saveQuiet();render()};
 $('c7').onclick=()=>{chart='7d';render()};
+$('c30').onclick=()=>{chart='30d';render()};
+$('c90').onclick=()=>{chart='90d';render()};
 $('ch').onclick=()=>{chart='hist';render()};
 
 // ---------- ETF (Farside) via relais publics
@@ -766,7 +783,15 @@ function backupObj(){return {pos:S.pos,realized:typeof S.realized==='number'?S.r
 function backupText(){return JSON.stringify({pos:S.pos,realized:typeof S.realized==='number'?S.realized:null,log:S.log,h:S.hist.length})}
 function ghStat(t,bad){const e=$('ghstat');e.textContent=t;e.className='ghstat'+(bad?' err':'')}
 function ghMsg(n){return n===401?'Jeton invalide ou expiré.':n===403?'Accès refusé : vérifie que le jeton a le droit Contents en lecture et écriture.':n===404?'Dépôt introuvable, ou jeton sans accès à ce dépôt.':'Erreur GitHub ('+n+').'}
-function ghShow(){const t=+localStorage.getItem(GTIME);ghStat(t?'Dernière sauvegarde : '+new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Aucune sauvegarde pour le moment.')}
+function ghShow(){const t=+localStorage.getItem(GTIME);ghStat(t?'Dernière sauvegarde : '+new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Aucune sauvegarde pour le moment.');ghWarn()}
+function ghWarn(){
+  const w=$('ghwarn');if(!w)return;
+  const t=+localStorage.getItem(GTIME),cfg=ghCfg();
+  const age=t?Math.floor((Date.now()-t)/86400000):null;
+  if(cfg&&age!==null&&age>=3){w.hidden=false;w.textContent='⚠ Dernière sauvegarde GitHub il y a '+age+' jours. Ouvre l’app connectée pour relancer la sauvegarde automatique.'}
+  else if(cfg&&!t){w.hidden=false;w.textContent='⚠ Aucune sauvegarde GitHub réussie pour le moment. Vérifie la connexion dans les réglages.'}
+  else w.hidden=true;
+}
 function ghLabel(){
   const c=ghCfg();$('ghrepo').value=c?c.repo:'';$('ghtoken').value='';$('ghtoken').placeholder=c?'Jeton enregistré (colle-en un nouveau pour le remplacer)':'Colle ton jeton ici';
   $('ghdel').hidden=!c;if(c)ghShow();else ghStat('Non configuré.');
