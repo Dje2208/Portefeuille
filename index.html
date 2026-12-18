@@ -78,6 +78,7 @@ textarea{font:.8rem/1.4 ui-monospace,Menlo,monospace;resize:vertical}
 .ap{font-size:.8rem;font-weight:600;text-align:right}
 .ap i{font-style:normal;color:var(--mute);font-weight:400;display:block}
 .aq{display:flex;justify-content:space-between;color:var(--mute);font-size:.84rem;margin-top:2px}
+.ab{display:flex;justify-content:space-between;gap:.5rem;font-size:.78rem;color:var(--mute,#8a8f98);margin-top:.15rem}.ab b{color:inherit;font-weight:600}
 .share{height:4px;border-radius:2px;background:var(--card2);margin-top:12px;overflow:hidden}
 .share span{display:block;height:100%;background:linear-gradient(90deg,var(--or2),var(--or));border-radius:2px}
 .empty{padding:22px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:18px}
@@ -443,10 +444,14 @@ function render(){
   $('pnls').textContent=!known&&S.pos.length?'Renseigne les prix de revient en touchant une crypto':(excl.length?'Hors '+excl.join(', ')+' : prix de revient inconnu':(!hasR?'Touche ici pour saisir ton résultat réalisé':''));
   $('list').innerHTML=gs.length?gs.map(g=>{
     const c24=g.prev?(g.v-g.prev)/g.prev*100:0,gp=g.allCost&&g.cost>0?(g.vu-g.cost)/g.cost*100:null,w=tot?g.v/tot*100:0;
+    const avg=g.allCost&&g.cost>0&&g.qty>0?g.cost/g.qty:null,cur=g.ok&&g.qty>0?g.vu/g.qty:null,need=avg&&cur?(avg/cur-1)*100:null;
+    const fmtP=v=>fmt(v*k,c);
+    const be=avg?'<div class="ab"><span>prix moyen <b>'+fmtP(avg)+'</b></span><span>'+(need>0.05?'point mort à <b>+'+nf({maximumFractionDigits:1}).format(need)+' %</b>':(need<-0.05?'<b>'+nf({maximumFractionDigits:1}).format(-need)+' %</b> au-dessus du point mort':'au point mort'))+'</span></div>':'';
     return '<button class="asset" data-sym="'+esc(g.sym)+'"><div class="ar"><span class="an">'+esc(nm(g.sym))+logo(g)+'</span>'
       +(g.ok?'<span class="pill sm '+sgn(c24)+'">'+arrow(c24)+' '+pct(c24)+'</span>':'<span class="mute" style="font-size:.78rem">prix indisponible</span>')+'</div>'
       +'<div class="ar"><span class="av">'+(g.ok?fmt(g.v,c):'–')+'</span>'+(gp!=null?'<span class="ap '+sgn(gp)+'">'+pct(gp)+'<i>depuis l’achat</i></span>':'')+'</div>'
       +'<div class="aq"><span>'+fmtQ(g.qty)+' '+esc(g.sym)+'</span><span>'+(g.ok?(w<0.1?'< 0,1':nf({maximumFractionDigits:1}).format(w))+' % du total':'')+'</span></div>'
+      +be
       +'<div class="share"><span style="width:'+Math.max(w,1)+'%"></span></div></button>'}).join('')
     :'<div class="empty">Aucune position.<br>Saisis une transaction, ou restaure ta sauvegarde dans ⚙.<br><button class="btn ok" id="emptytx">Nouvelle transaction</button></div>';
   const t=T?new Date(T).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
