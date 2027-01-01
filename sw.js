@@ -1,6 +1,6 @@
 // Service worker Portefeuille : réseau d'abord, cache en secours hors-ligne.
 // Mise à jour proposée par bandeau ; activation uniquement au clic « Mettre à jour ».
-const CACHE = "portefeuille-2026-12-26.1";
+const CACHE = "portefeuille-2027-01-01.1";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(
     ["./", "index.html"].map(u => c.add(new Request(u, {cache: "reload"})))
